@@ -65,6 +65,10 @@ async function start() {
       { imageUrl: '/brand/photo/label-detail.webp', alt: 'A woven Santo Veste monogram label on black fabric' },
     ].map((t, i) => ({ ...t, section: 'lookbook', sortOrder: i })));
   }
+  if (!(await db.HomeTile.count({ where: { section: 'custom' } }))) {
+    await db.HomeTile.bulkCreate(['henley-polo-navy', 'band-collar-shirt-green', 'henley-sweatshirt-navy']
+      .map((n, i) => ({ section: 'custom', imageUrl: `/products/${n}.webp`, alt: '', sortOrder: i })));
+  }
   app.listen(port, () => console.log(`Santo Veste API on http://localhost:${port}/api`));
 }
 

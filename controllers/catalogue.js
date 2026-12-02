@@ -96,7 +96,7 @@ exports.listHomeTiles = wrap(async (req, res) => {
   const rows = await HomeTile.findAll({ where: { isActive: true }, order: [['sortOrder', 'ASC'], ['createdAt', 'ASC']] });
   const out = (section) => rows.filter((r) => r.section === section)
     .map((r) => ({ id: r.id, src: r.imageUrl, alt: r.alt, title: r.title, line: r.line, body: r.body }));
-  res.json({ pillars: out('pillar'), lookbook: out('lookbook') });
+  res.json({ pillars: out('pillar'), lookbook: out('lookbook'), custom: out('custom') });
 });
 
 exports.listHeroSlides = wrap(async (req, res) => {
