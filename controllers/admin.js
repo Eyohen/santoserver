@@ -12,7 +12,7 @@ const { saveImage } = require('../services/storage');
 const { wrap, bad, str, int } = require('../middleware/http');
 
 const {
-  sequelize, Order, OrderItem, Payment, Product, ProductVariant, Category, DeliveryFee, Discount, CustomRequest, Announcement, HeroSlide,
+  sequelize, Order, OrderItem, Payment, Product, ProductVariant, Category, DeliveryFee, Discount, CustomRequest, Announcement, HeroSlide, HomeTile,
 } = db;
 
 const slugify = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -496,6 +496,51 @@ exports.saveAnnouncement = wrap(async (req, res) => {
 
 exports.deleteAnnouncement = wrap(async (req, res) => {
   await Announcement.destroy({ where: { id: req.params.id } });
+  res.json({ ok: true });
+});
+
+/* ------------------------------- home tiles -------------------------------- */
+
+const SECTIONS = ['pillar', 'lookbook'];
+const tileOut = (r) => ({ id: r.id, section: r.section, imageUrl: r.imageUrl, alt: r.alt, title: r.title, line: r.line, body: r.body, sortOrder: r.sortOrder, isActive: r.isActive });
+
+exports.listHomeTiles = wrap(async (req, res) => {
+  const where = SECTIONS.includes(req.query.section) ? { section: req.query.section } : {};
+  const rows = await HomeTile.findAll({ where, order: [['sortOrder', 'ASC'], ['createdAt', 'ASC']] });
+  res.json({ tiles: rows.map(tileOut) });
+});
+
+exports.saveHomeTile = wrap(async (req, res) => {
+  const b = req.body;
+  const imageUrl = str(b.imageUrl, 'Image', { max: 500 });
+  if (!/^(\/(?!\/)|https?:\/\/)/.test(imageUrl)) throw bad('Upload an image for this tile.', 'Image');
+  const section = req.params.id ? undefined : b.section;
+  if (!req.params.id && !SECTIONS.includes(section)) throw bad('Choose a section.', 'Section');
+  const isPillar = (req.params.id ? undefined : section) === 'pillar';
+  const data = {
+    imageUrl,
+    alt: str(b.alt, 'Description', { max: 300, required: false }),
+    title: str(b.title ?? '', 'Title', { max: 80, required: false }),
+    line: str(b.line ?? '', 'Subheading', { max: 200, required: false }),
+    body: str(b.body ?? '', 'Body', { max: 1000, required: false }),
+    sortOrder: int(b.sortOrder ?? 0, 'Order', { max: 10000 }),
+    isActive: b.isActive === undefined ? true : Boolean(b.isActive),
+  };
+  let row;
+  if (req.params.id) {
+    row = await HomeTile.findByPk(req.params.id);
+    if (!row) return res.status(404).json({ message: 'Tile not found.' });
+    if (row.section === 'pillar' && !data.title) throw bad('Enter a title.', 'Title');
+    await row.update(data);
+  } else {
+    if (isPillar && !data.title) throw bad('Enter a title.', 'Title');
+    row = await HomeTile.create({ ...data, section });
+  }
+  res.status(req.params.id ? 200 : 201).json({ tile: tileOut(row) });
+});
+
+exports.deleteHomeTile = wrap(async (req, res) => {
+  await HomeTile.destroy({ where: { id: req.params.id } });
   res.json({ ok: true });
 });
 

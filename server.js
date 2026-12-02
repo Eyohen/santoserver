@@ -48,6 +48,23 @@ async function start() {
       { imageUrl: '/brand/photo/woman-black-tee.webp', focusX: 50, focusY: 25, alt: 'A woman in sunglasses and a black tee, lit by warm sun' },
     ].map((s, i) => ({ ...s, sortOrder: i })));
   }
+  // First run only: seed the Faith/Identity/Heritage cards and the lookbook photos so the admin can edit them.
+  if (!(await db.HomeTile.count({ where: { section: 'pillar' } }))) {
+    await db.HomeTile.bulkCreate([
+      { title: 'Faith', line: 'Belief gives it meaning.', body: 'Our foundation is rooted in faith and the convictions that shape how we live. It informs our perspective, influences our creative expression and reminds us that what we stand for matters.', imageUrl: '/brand/photo/pillar-faith.webp', alt: 'A man with his eyes closed and face lifted to the sun, in a cream knit tee' },
+      { title: 'Identity', line: 'Identity gives it expression.', body: 'Individuality is personal. Style is one way it becomes visible. We create clothing for people who understand that personal style is more than appearance. It is an expression of character, perspective and self-belief.', imageUrl: '/brand/photo/pillar-identity.webp', alt: 'A man in sunglasses and a black jacket looking to one side against warm concrete' },
+      { title: 'Heritage', line: 'Rooted in heritage. Expressed in the present.', body: 'Our heritage is part of our identity, not a thing of the past. We draw from the richness of African culture and contemporary life to create a fashion language that feels relevant, individual and distinctly our own.', imageUrl: '/brand/photo/pillar-heritage.webp', alt: 'A man in a black and gold patterned shirt looking into the distance' },
+    ].map((t, i) => ({ ...t, section: 'pillar', sortOrder: i })));
+  }
+  if (!(await db.HomeTile.count({ where: { section: 'lookbook' } }))) {
+    await db.HomeTile.bulkCreate([
+      { imageUrl: '/brand/photo/woman-black-tee.webp', alt: 'A woman in sunglasses and a black tee, lit by warm sun' },
+      { imageUrl: '/brand/photo/pink-corduroy.webp', alt: 'A man in a pink corduroy jacket looking down at the camera' },
+      { imageUrl: '/brand/photo/pair-arch.webp', alt: 'A man and a woman in stone-coloured tees in front of an arched wall' },
+      { imageUrl: '/brand/photo/rack.webp', alt: 'Tees on a black rail in black, taupe, white and grey' },
+      { imageUrl: '/brand/photo/label-detail.webp', alt: 'A woven Santo Veste monogram label on black fabric' },
+    ].map((t, i) => ({ ...t, section: 'lookbook', sortOrder: i })));
+  }
   app.listen(port, () => console.log(`Santo Veste API on http://localhost:${port}/api`));
 }
 
