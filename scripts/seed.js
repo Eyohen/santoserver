@@ -69,7 +69,7 @@ async function loadMock() {
   }
 
   if (!(await Announcement.count())) {
-    await Announcement.create({ text: 'Custom and bulk orders from 30 pieces. Request a quote', link: '/custom' });
+    await Announcement.create({ text: 'Custom and bulk orders from 10 pieces. Request a quote', link: '/custom' });
   }
 
   const email = (process.env.ADMIN_EMAIL || 'admin@santoveste.com').toLowerCase();

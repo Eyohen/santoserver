@@ -6,8 +6,11 @@ const paystack = require('./paystack');
 const mailer = require('./mailer');
 const { currentPrice } = require('./pricing');
 
-// Flat price of a customer-designed t-shirt (naira). Override with CUSTOM_TSHIRT_PRICE.
-const CUSTOM_TSHIRT_PRICE = Number(process.env.CUSTOM_TSHIRT_PRICE) || 5000;
+// Base price of a customer-designed t-shirt (naira) plus an extra for the chosen print size.
+// Override the base with CUSTOM_TSHIRT_PRICE.
+const CUSTOM_TSHIRT_PRICE = Number(process.env.CUSTOM_TSHIRT_PRICE) || 15000;
+const PRINT_EXTRA = { A4: 2000, A3: 4000, A2: 8000 };
+const customUnitPrice = (printSize) => CUSTOM_TSHIRT_PRICE + (PRINT_EXTRA[printSize] ?? PRINT_EXTRA.A3);
 const CUSTOM_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
 
 const { sequelize, Order, OrderItem, Payment, ProductVariant, Product, DeliveryFee, Discount, CustomDesign } = db;
@@ -103,6 +106,7 @@ async function priceCart({ items, state, discountCode }) {
       const [id, size] = k.split('|');
       const d = byId.get(id);
       if (!d) throw httpError(400, 'A custom design in your bag is no longer available. Please design it again.');
+      const unitPrice = customUnitPrice(d.printSize);
       lines.push({
         sku: `CUSTOM-${id.slice(0, 8).toUpperCase()}-${size}`,
         productName: `Custom T-shirt (${d.printSize || 'A3'} print)`,
@@ -112,9 +116,9 @@ async function priceCart({ items, state, discountCode }) {
         image: d.previewUrl,
         designId: d.id,
         artworkUrl: d.artworkUrl,
-        unitPrice: CUSTOM_TSHIRT_PRICE,
+        unitPrice,
         quantity: qty,
-        lineTotal: CUSTOM_TSHIRT_PRICE * qty,
+        lineTotal: unitPrice * qty,
       });
     }
   }
@@ -276,4 +280,4 @@ async function restockOrder(order, transaction) {
   await order.update({ stockDeducted: false }, { transaction });
 }
 
-module.exports = { CUSTOM_TSHIRT_PRICE, priceCart, checkout, verifyAndFinalize, finalizePayment, restockOrder, resolveDiscount, discountAmountFor, httpError };
+module.exports = { CUSTOM_TSHIRT_PRICE, PRINT_EXTRA, customUnitPrice, priceCart, checkout, verifyAndFinalize, finalizePayment, restockOrder, resolveDiscount, discountAmountFor, httpError };

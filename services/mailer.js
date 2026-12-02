@@ -24,7 +24,7 @@ async function send({ to, subject, html }) {
   const t = getTransporter();
   if (!t) return console.log(`[mail] not configured, skipped "${subject}" to ${to}`);
   try {
-    await t.sendMail({ from: `Santo Veste <${process.env.EMAIL_USER}>`, to, subject, html });
+    await t.sendMail({ from: `Santo Veste <${process.env.EMAIL_FROM || process.env.EMAIL_USER}>`, to, subject, html });
   } catch (err) {
     console.error('[mail] failed:', err.message);
   }
@@ -58,7 +58,7 @@ function sendShipped(order) {
 }
 
 function notifyStore(subject, html) {
-  const to = process.env.STORE_NOTIFY_EMAIL || process.env.EMAIL_USER;
+  const to = process.env.STORE_NOTIFY_EMAIL || process.env.EMAIL_FROM || process.env.EMAIL_USER;
   return to ? send({ to, subject, html }) : undefined;
 }
 
