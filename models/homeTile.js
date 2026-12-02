@@ -1,6 +1,6 @@
 'use strict';
 // An editable tile on the landing page. section 'pillar' = Faith/Identity/Heritage cards (image + title, line, body);
-// section 'lookbook' = the "Wear what you believe in" photo mosaic, 'custom' = the images beside "Made for more than the everyday" (image + description only).
+// section 'lookbook' = the "Wear what you believe in" photo mosaic, 'custom' = the images beside "Made for more than the everyday" (image + description only). 'about' = the photo(s) on the About page.
 module.exports = (sequelize, DataTypes) => sequelize.define('HomeTile', {
   id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
   section: { type: DataTypes.STRING(20), allowNull: false },

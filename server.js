@@ -69,6 +69,9 @@ async function start() {
     await db.HomeTile.bulkCreate(['henley-polo-navy', 'band-collar-shirt-green', 'henley-sweatshirt-navy']
       .map((n, i) => ({ section: 'custom', imageUrl: `/products/${n}.webp`, alt: '', sortOrder: i })));
   }
+  if (!(await db.HomeTile.count({ where: { section: 'about' } }))) {
+    await db.HomeTile.create({ section: 'about', imageUrl: '/brand/photo/man-looking-up.webp', alt: 'A man in a stone-coloured jacket and white tee looks up, lit by warm sun against curved concrete', sortOrder: 0 });
+  }
   app.listen(port, () => console.log(`Santo Veste API on http://localhost:${port}/api`));
 }
 

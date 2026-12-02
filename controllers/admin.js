@@ -501,7 +501,7 @@ exports.deleteAnnouncement = wrap(async (req, res) => {
 
 /* ------------------------------- home tiles -------------------------------- */
 
-const SECTIONS = ['pillar', 'lookbook', 'custom'];
+const SECTIONS = ['pillar', 'lookbook', 'custom', 'about'];
 const tileOut = (r) => ({ id: r.id, section: r.section, imageUrl: r.imageUrl, alt: r.alt, title: r.title, line: r.line, body: r.body, sortOrder: r.sortOrder, isActive: r.isActive });
 
 exports.listHomeTiles = wrap(async (req, res) => {
