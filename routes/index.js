@@ -46,6 +46,7 @@ a.get('/stats', admin.stats);
 a.get('/orders', admin.listOrders);
 a.get('/orders/:id', admin.getOrder);
 a.patch('/orders/:id', admin.updateOrder);
+a.post('/orders/:id/ship', admin.shipOrder);
 a.get('/transactions', admin.listTransactions);
 a.get('/customers', admin.listCustomers);
 a.get('/categories', admin.listCategories);

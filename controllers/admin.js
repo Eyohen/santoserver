@@ -165,6 +165,30 @@ exports.updateOrder = wrap(async (req, res) => {
   res.json({ order: adminOrder(fresh) });
 });
 
+// One-click fulfilment: paid + processing -> shipped, with a tracking number (typed, already saved, or generated)
+// that is emailed to the customer.
+const makeTracking = () => {
+  const d = new Date();
+  const ymd = `${String(d.getFullYear()).slice(2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  return `SV-${ymd}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+};
+
+exports.shipOrder = wrap(async (req, res) => {
+  await sequelize.transaction(async (transaction) => {
+    const order = await Order.findByPk(req.params.id, { transaction, lock: transaction.LOCK.UPDATE });
+    if (!order) throw Object.assign(new Error('Order not found.'), { status: 404 });
+    if (order.paymentStatus !== 'paid') throw bad('This order has not been paid yet, so it cannot be shipped.');
+    if (order.status !== 'processing') throw bad(`An order that is ${order.status} cannot be shipped.`);
+    const typed = str(req.body?.trackingNumber, 'Tracking number', { required: false });
+    await order.update({ status: 'shipped', trackingNumber: typed || order.trackingNumber || makeTracking() }, { transaction });
+  });
+  const fresh = await Order.findByPk(req.params.id, {
+    include: [{ model: OrderItem, as: 'items' }, { model: Payment, as: 'payments' }],
+  });
+  mailer.sendShipped(fresh);
+  res.json({ order: adminOrder(fresh) });
+});
+
 exports.listTransactions = wrap(async (req, res) => {
   const { limit, offset, page } = pageOf(req);
   const where = { status: { [Op.ne]: 'pending' } };

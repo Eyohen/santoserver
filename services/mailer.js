@@ -52,8 +52,11 @@ function sendShipped(order) {
   return send({
     to: order.email,
     subject: `Your Santo Veste order ${order.orderNumber} is on its way`,
-    html: `<p>Hi ${esc(order.customerName)}, order <b>${esc(order.orderNumber)}</b> has shipped.${
-      order.trackingNumber ? ` Tracking: <b>${esc(order.trackingNumber)}</b>.` : ''}</p>`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto">
+      <h2>Your order has shipped, ${esc(order.customerName)}.</h2>
+      <p>Order <b>${esc(order.orderNumber)}</b> is on its way to ${esc(order.shippingAddress)}, ${esc(order.shippingCity)}, ${esc(order.shippingState)}.</p>
+      ${order.trackingNumber ? `<p style="background:#f4f4f4;padding:14px;font-size:18px">Tracking number: <b>${esc(order.trackingNumber)}</b></p>` : ''}
+      <p>Questions? Just reply to this email.</p></div>`,
   });
 }
 
