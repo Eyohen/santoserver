@@ -19,6 +19,7 @@ function getTransporter() {
 const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+const maskEmail = (e) => String(e).replace(/^(.).*(@.*)$/, '$1***$2');
 const fromAddress = () => process.env.EMAIL_FROM || process.env.EMAIL_USER;
 
 /** Resend (RESEND_API_KEY) is used when set; otherwise SMTP. Email failures must never fail an order, so this is best-effort. */
@@ -31,14 +32,17 @@ async function send({ to, subject, html }) {
         headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ from, to: [to], subject, html }),
       });
-      if (!r.ok) console.error(`[mail] Resend rejected "${subject}" to ${to}: ${r.status} ${await r.text()}`);
+      if (!r.ok) {
+        const detail = await r.json().catch(() => ({}));
+        console.error(`[mail] Resend rejected "${subject}" to ${maskEmail(to)}: ${r.status} ${String(detail.name || detail.message || '').slice(0, 80)}`);
+      }
     } catch (err) {
       console.error('[mail] failed:', err.message);
     }
     return;
   }
   const t = getTransporter();
-  if (!t) return console.log(`[mail] not configured, skipped "${subject}" to ${to}`);
+  if (!t) return console.log(`[mail] not configured, skipped "${subject}" to ${maskEmail(to)}`);
   try {
     await t.sendMail({ from, to, subject, html });
   } catch (err) {
