@@ -12,7 +12,7 @@ const admin = require('../controllers/admin');
 const router = express.Router();
 const limit = (max, windowMs = 15 * 60 * 1000) =>
   rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { message: 'Too many attempts. Try again shortly.' } });
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
 router.get('/health', (req, res) => res.json({ status: 'ok', time: new Date().toISOString() }));
 

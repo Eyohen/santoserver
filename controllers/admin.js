@@ -371,7 +371,9 @@ exports.UPLOAD_DIR = UPLOAD_DIR;
 
 exports.upload = wrap(async (req, res) => {
   if (!req.file) throw bad('Choose an image to upload.');
-  if (!/^image\/(png|jpeg|webp)$/.test(req.file.mimetype)) throw bad('Images must be PNG, JPG or WEBP.');
+  if (!/^image\/(png|jpeg|webp|gif)$/.test(req.file.mimetype)) throw bad('Images must be PNG, JPG, WEBP or GIF.');
+  // A GIF must really be one (animated GIFs are served as-is, so don't trust the declared type alone).
+  if (req.file.mimetype === 'image/gif' && !/^GIF8[79]a/.test(req.file.buffer.subarray(0, 6).toString('latin1'))) throw bad('That file is not a valid GIF.');
   res.status(201).json({ url: await saveImage(req.file) });
 });
 

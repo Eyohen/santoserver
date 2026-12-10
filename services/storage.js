@@ -28,7 +28,7 @@ async function saveImage(file) {
     });
   }
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-  const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' }[file.mimetype];
+  const ext = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' }[file.mimetype];
   const name = `${crypto.randomBytes(8).toString('hex')}.${ext}`;
   fs.writeFileSync(path.join(UPLOAD_DIR, name), file.buffer);
   return `${publicBase()}/uploads/${name}`;
