@@ -16,8 +16,6 @@ function getTransporter() {
   return transporter;
 }
 
-const naira = (n) => `₦${Number(n).toLocaleString('en-NG')}`;
-const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 const maskEmail = (e) => String(e).replace(/^(.).*(@.*)$/, '$1***$2');
 const fromAddress = () => process.env.EMAIL_FROM || process.env.EMAIL_USER;
@@ -50,35 +48,10 @@ async function send({ to, subject, html }) {
   }
 }
 
-function sendReceipt(order) {
-  const rows = order.items
-    .map((i) => `<tr><td>${esc(i.productName)} (${esc(i.color)}, ${esc(i.size)}) × ${i.quantity}</td><td align="right">${naira(i.lineTotal)}</td></tr>`)
-    .join('');
-  return send({
-    to: order.email,
-    subject: `Your Santo Veste order ${order.orderNumber}`,
-    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto">
-      <h2>Thank you, ${esc(order.customerName)}.</h2>
-      <p>We've received your payment for order <b>${esc(order.orderNumber)}</b>. We'll email you when it ships.</p>
-      <table width="100%" cellpadding="6">${rows}
-        <tr><td>Delivery</td><td align="right">${naira(order.shippingFee)}</td></tr>
-        ${order.discountAmount ? `<tr><td>Discount</td><td align="right">-${naira(order.discountAmount)}</td></tr>` : ''}
-        <tr><td><b>Total</b></td><td align="right"><b>${naira(order.total)}</b></td></tr></table>
-      <p>Delivering to: ${esc(order.shippingAddress)}, ${esc(order.shippingCity)}, ${esc(order.shippingState)}</p></div>`,
-  });
-}
+const templates = require('./emailTemplates');
 
-function sendShipped(order) {
-  return send({
-    to: order.email,
-    subject: `Your Santo Veste order ${order.orderNumber} is on its way`,
-    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto">
-      <h2>Your order has shipped, ${esc(order.customerName)}.</h2>
-      <p>Order <b>${esc(order.orderNumber)}</b> is on its way to ${esc(order.shippingAddress)}, ${esc(order.shippingCity)}, ${esc(order.shippingState)}.</p>
-      ${order.trackingNumber ? `<p style="background:#f4f4f4;padding:14px;font-size:18px">Tracking number: <b>${esc(order.trackingNumber)}</b></p>` : ''}
-      <p>Questions? Just reply to this email.</p></div>`,
-  });
-}
+const sendReceipt = (order) => send({ to: order.email, ...templates.receipt(order) });
+const sendShipped = (order) => send({ to: order.email, ...templates.shipped(order) });
 
 function notifyStore(subject, html) {
   const to = process.env.STORE_NOTIFY_EMAIL || process.env.EMAIL_FROM || process.env.EMAIL_USER;
