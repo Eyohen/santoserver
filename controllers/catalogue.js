@@ -77,9 +77,9 @@ exports.getProduct = wrap(async (req, res) => {
 exports.listCategories = wrap(async (req, res) => {
   const rows = await Category.findAll({ order: [['sortOrder', 'ASC'], ['name', 'ASC']] });
   const products = await Product.findAll({ where: { isActive: true }, order: [['sortOrder', 'ASC'], ['createdAt', 'ASC']] });
-  // A category's tile photo is the cover of its first product.
-  const imageOf = (id) => products.find((p) => p.categoryId === id && p.images?.[0])?.images[0] ?? null;
-  res.json({ categories: rows.map((c) => ({ id: c.id, slug: c.slug, name: c.name, image: imageOf(c.id) })) });
+  // A category's tile photo is the one uploaded in admin, else the cover of its first product.
+  const imageOf = (c) => c.imageUrl || products.find((p) => p.categoryId === c.id && p.images?.[0])?.images[0] || null;
+  res.json({ categories: rows.map((c) => ({ id: c.id, slug: c.slug, name: c.name, image: imageOf(c) })) });
 });
 
 exports.listDeliveryFees = wrap(async (req, res) => {

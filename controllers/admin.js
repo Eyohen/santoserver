@@ -329,7 +329,7 @@ exports.setStock = wrap(async (req, res) => {
   res.json({ sku: v.sku, stock: v.stock });
 });
 
-const categoryOut = (c, count = 0) => ({ id: c.id, slug: c.slug, name: c.name, sortOrder: c.sortOrder, productCount: count });
+const categoryOut = (c, count = 0) => ({ id: c.id, slug: c.slug, name: c.name, sortOrder: c.sortOrder, imageUrl: c.imageUrl || null, productCount: count });
 
 exports.listCategories = wrap(async (req, res) => {
   const rows = await Category.findAll({ order: [['sortOrder', 'ASC'], ['name', 'ASC']] });
@@ -345,14 +345,15 @@ exports.saveCategory = wrap(async (req, res) => {
   const clash = await Category.findOne({ where: { slug, ...(req.params.id && { id: { [Op.ne]: req.params.id } }) } });
   if (clash) throw bad('A category with that name already exists.', 'name');
   const sortOrder = int(req.body.sortOrder ?? 0, 'Order', { max: 10000 });
+  const imageUrl = str(req.body.imageUrl, 'Image', { max: 500, required: false }) || null;
   let row;
   if (req.params.id) {
     row = await Category.findByPk(req.params.id);
     if (!row) return res.status(404).json({ message: 'Category not found.' });
     // The slug is kept on rename so existing storefront links and bookmarks keep working.
-    await row.update({ name, sortOrder });
+    await row.update({ name, sortOrder, imageUrl });
   } else {
-    row = await Category.create({ name, slug, sortOrder });
+    row = await Category.create({ name, slug, sortOrder, imageUrl });
   }
   res.status(req.params.id ? 200 : 201).json({ category: categoryOut(row) });
 });
