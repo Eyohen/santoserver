@@ -2,6 +2,7 @@
 const { Product, ProductVariant, Category, DeliveryFee, Announcement, HeroSlide, HomeTile } = require('../models');
 const { wrap } = require('../middleware/http');
 const { currentPrice } = require('../services/pricing');
+const { webp } = require('../services/images');
 
 const SIZES = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 
@@ -37,6 +38,14 @@ const include = [
   { model: ProductVariant, as: 'variants' },
 ];
 
+/** serialize() for the storefront: photos as WebP copies. */
+const publicProduct = (p) => {
+  const out = serialize(p);
+  out.images = (out.images || []).map(webp);
+  out.imagesByColor = Object.fromEntries(Object.entries(out.imagesByColor || {}).map(([c, list]) => [c, list.map(webp)]));
+  return out;
+};
+
 exports.serialize = serialize;
 exports.include = include;
 
@@ -53,7 +62,7 @@ exports.listProducts = wrap(async (req, res) => {
     order: [['sortOrder', 'ASC'], ['createdAt', 'ASC']],
   });
 
-  let products = rows.map(serialize)
+  let products = rows.map(publicProduct)
     .filter((p) => !category || p.category === category)
     .filter((p) => !maxPrice || p.price <= Number(maxPrice))
     .filter((p) => !sizes.length || p.variants.some((v) => v.stock > 0 && sizes.includes(v.size)))
@@ -71,7 +80,7 @@ exports.listProducts = wrap(async (req, res) => {
 exports.getProduct = wrap(async (req, res) => {
   const row = await Product.findOne({ where: { slug: req.params.slug, isActive: true }, include });
   if (!row) return res.status(404).json({ message: 'Product not found.' });
-  res.json({ product: serialize(row) });
+  res.json({ product: publicProduct(row) });
 });
 
 exports.listCategories = wrap(async (req, res) => {
@@ -79,7 +88,7 @@ exports.listCategories = wrap(async (req, res) => {
   const products = await Product.findAll({ where: { isActive: true }, order: [['sortOrder', 'ASC'], ['createdAt', 'ASC']] });
   // A category's tile photo is the one uploaded in admin, else the cover of its first product.
   const imageOf = (c) => c.imageUrl || products.find((p) => p.categoryId === c.id && p.images?.[0])?.images[0] || null;
-  res.json({ categories: rows.map((c) => ({ id: c.id, slug: c.slug, name: c.name, image: imageOf(c) })) });
+  res.json({ categories: rows.map((c) => ({ id: c.id, slug: c.slug, name: c.name, image: webp(imageOf(c)) })) });
 });
 
 exports.listDeliveryFees = wrap(async (req, res) => {
@@ -95,11 +104,11 @@ exports.listAnnouncements = wrap(async (req, res) => {
 exports.listHomeTiles = wrap(async (req, res) => {
   const rows = await HomeTile.findAll({ where: { isActive: true }, order: [['sortOrder', 'ASC'], ['createdAt', 'ASC']] });
   const out = (section) => rows.filter((r) => r.section === section)
-    .map((r) => ({ id: r.id, src: r.imageUrl, alt: r.alt, title: r.title, line: r.line, body: r.body }));
+    .map((r) => ({ id: r.id, src: webp(r.imageUrl), alt: r.alt, title: r.title, line: r.line, body: r.body }));
   res.json({ pillars: out('pillar'), lookbook: out('lookbook'), custom: out('custom'), about: out('about') });
 });
 
 exports.listHeroSlides = wrap(async (req, res) => {
   const rows = await HeroSlide.findAll({ where: { isActive: true }, order: [['sortOrder', 'ASC'], ['createdAt', 'ASC']] });
-  res.json({ slides: rows.map((r) => ({ id: r.id, src: r.imageUrl, alt: r.alt, focusX: r.focusX, focusY: r.focusY })) });
+  res.json({ slides: rows.map((r) => ({ id: r.id, src: webp(r.imageUrl), alt: r.alt, focusX: r.focusX, focusY: r.focusY })) });
 });

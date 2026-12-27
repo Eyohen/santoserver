@@ -5,6 +5,7 @@ const db = require('../models');
 const paystack = require('./paystack');
 const mailer = require('./mailer');
 const { currentPrice } = require('./pricing');
+const { webp } = require('./images');
 
 // Base price of a customer-designed t-shirt (naira) plus an extra for the chosen print size.
 // Override the base with CUSTOM_TSHIRT_PRICE.
@@ -90,7 +91,7 @@ async function priceCart({ items, state, discountCode }) {
       productSlug: v.product.slug,
       color: v.color,
       size: v.size,
-      image: images[0] || null,
+      image: webp(images[0]) || null,
       unitPrice: currentPrice(v.product),
       quantity: qty,
       lineTotal: currentPrice(v.product) * qty,
